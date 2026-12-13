@@ -56,6 +56,184 @@ body { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif; c
 .hadir-time { font-size: 12px; color: #a8f0b8; font-weight: 700; }
 .hadir-empty { text-align: center; padding: 24px; color: rgba(255,255,255,0.5); font-style: italic; }
 .toast { position: fixed; top: 24px; right: 24px; background: linear-gradient(135deg, rgba(40,167,69,0.85) 0%, rgba(33,136,56,0.75) 100%); color: #fff; padding: 14px 24px; border-radius: 14px; box-shadow: 0 8px 32px rgba(0,0,0,0.4); z-index: 6000; display: none; max-width: 360px; backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.25); font-weight: 600; font-size: 14px; }
+
+/* ============ POPUP SUKSES SCAN ============ */
+.scan-success-overlay {
+position: fixed; inset: 0;
+background: rgba(5, 8, 20, 0.85);
+backdrop-filter: blur(18px) saturate(180%);
+display: flex; justify-content: center; align-items: center;
+z-index: 9000;
+opacity: 0; visibility: hidden;
+transition: opacity 0.35s ease, visibility 0.35s ease;
+padding: 30px;
+}
+.scan-success-overlay.show { opacity: 1; visibility: visible; }
+
+.scan-success-box {
+background: linear-gradient(135deg, rgba(40,167,69,0.25) 0%, rgba(33,136,56,0.15) 100%);
+backdrop-filter: blur(32px) saturate(200%);
+border: 2px solid rgba(40,167,69,0.6);
+border-radius: 32px;
+padding: 40px 50px;
+text-align: center;
+box-shadow: 0 30px 100px rgba(0,0,0,0.6), 0 0 80px rgba(40,167,69,0.4), inset 0 1px 0 rgba(255,255,255,0.3);
+transform: scale(0.5); opacity: 0;
+transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.4s ease;
+max-width: 500px; width: 100%;
+position: relative;
+overflow: hidden;
+}
+.scan-success-overlay.show .scan-success-box { transform: scale(1); opacity: 1; }
+
+.scan-success-box::before {
+content: ''; position: absolute; inset: -50%;
+background: conic-gradient(from 0deg, transparent, rgba(40,167,69,0.3), transparent, rgba(168,240,184,0.2), transparent);
+animation: rotateGlow 4s linear infinite;
+z-index: -1;
+}
+@keyframes rotateGlow { to { transform: rotate(360deg); } }
+
+.scan-success-box.warning {
+background: linear-gradient(135deg, rgba(240,173,78,0.25) 0%, rgba(236,151,31,0.15) 100%);
+border-color: rgba(240,173,78,0.6);
+box-shadow: 0 30px 100px rgba(0,0,0,0.6), 0 0 80px rgba(240,173,78,0.4), inset 0 1px 0 rgba(255,255,255,0.3);
+}
+.scan-success-box.warning::before {
+background: conic-gradient(from 0deg, transparent, rgba(240,173,78,0.3), transparent, rgba(255,216,154,0.2), transparent);
+}
+
+.scan-success-box.info {
+background: linear-gradient(135deg, rgba(74,144,226,0.25) 0%, rgba(53,122,184,0.15) 100%);
+border-color: rgba(74,144,226,0.6);
+box-shadow: 0 30px 100px rgba(0,0,0,0.6), 0 0 80px rgba(74,144,226,0.4), inset 0 1px 0 rgba(255,255,255,0.3);
+}
+.scan-success-box.info::before {
+background: conic-gradient(from 0deg, transparent, rgba(74,144,226,0.3), transparent, rgba(168,197,255,0.2), transparent);
+}
+
+.scan-success-icon {
+width: 110px; height: 110px;
+border-radius: 50%;
+background: linear-gradient(135deg, rgba(40,167,69,0.9) 0%, rgba(33,136,56,0.8) 100%);
+display: flex; align-items: center; justify-content: center;
+margin: 0 auto 20px;
+font-size: 60px;
+box-shadow: 0 10px 40px rgba(40,167,69,0.5), inset 0 2px 0 rgba(255,255,255,0.3);
+animation: iconPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s both;
+}
+.scan-success-box.warning .scan-success-icon {
+background: linear-gradient(135deg, rgba(240,173,78,0.9) 0%, rgba(236,151,31,0.8) 100%);
+box-shadow: 0 10px 40px rgba(240,173,78,0.5), inset 0 2px 0 rgba(255,255,255,0.3);
+}
+.scan-success-box.info .scan-success-icon {
+background: linear-gradient(135deg, rgba(74,144,226,0.9) 0%, rgba(53,122,184,0.8) 100%);
+box-shadow: 0 10px 40px rgba(74,144,226,0.5), inset 0 2px 0 rgba(255,255,255,0.3);
+}
+@keyframes iconPop {
+0% { transform: scale(0) rotate(-180deg); opacity: 0; }
+60% { transform: scale(1.2) rotate(10deg); }
+100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+
+.scan-success-greeting {
+font-size: 22px; font-weight: 700;
+color: rgba(255,255,255,0.85);
+margin-bottom: 8px;
+letter-spacing: 1px;
+animation: fadeUp 0.5s ease 0.3s both;
+}
+.scan-success-name {
+font-size: 36px; font-weight: 800;
+background: linear-gradient(135deg, #fff 0%, #a8f0b8 100%);
+-webkit-background-clip: text; background-clip: text;
+-webkit-text-fill-color: transparent;
+margin-bottom: 10px;
+line-height: 1.2;
+word-break: break-word;
+animation: fadeUp 0.5s ease 0.4s both;
+}
+.scan-success-box.warning .scan-success-name {
+background: linear-gradient(135deg, #fff 0%, #ffd89a 100%);
+-webkit-background-clip: text; background-clip: text;
+-webkit-text-fill-color: transparent;
+}
+.scan-success-box.info .scan-success-name {
+background: linear-gradient(135deg, #fff 0%, #a8c5ff 100%);
+-webkit-background-clip: text; background-clip: text;
+-webkit-text-fill-color: transparent;
+}
+.scan-success-status {
+display: inline-block;
+padding: 8px 24px;
+background: rgba(255,255,255,0.15);
+border: 1px solid rgba(255,255,255,0.3);
+border-radius: 20px;
+font-size: 16px; font-weight: 700;
+color: #fff;
+margin-bottom: 12px;
+letter-spacing: 0.5px;
+animation: fadeUp 0.5s ease 0.5s both;
+}
+.scan-success-time {
+font-size: 14px;
+color: rgba(255,255,255,0.7);
+animation: fadeUp 0.5s ease 0.6s both;
+}
+@keyframes fadeUp {
+from { opacity: 0; transform: translateY(15px); }
+to { opacity: 1; transform: translateY(0); }
+}
+
+.scan-success-progress {
+position: absolute;
+bottom: 0; left: 0; right: 0;
+height: 5px;
+background: rgba(255,255,255,0.1);
+overflow: hidden;
+}
+.scan-success-progress-bar {
+height: 100%;
+background: linear-gradient(90deg, rgba(168,240,184,0.9), rgba(40,167,69,0.9));
+width: 100%;
+transform-origin: left;
+animation: progressShrink 2.5s linear forwards;
+}
+.scan-success-box.warning .scan-success-progress-bar {
+background: linear-gradient(90deg, rgba(255,216,154,0.9), rgba(240,173,78,0.9));
+}
+.scan-success-box.info .scan-success-progress-bar {
+background: linear-gradient(90deg, rgba(168,197,255,0.9), rgba(74,144,226,0.9));
+}
+@keyframes progressShrink {
+from { transform: scaleX(1); }
+to { transform: scaleX(0); }
+}
+
+.scan-success-confetti {
+position: absolute; inset: 0;
+pointer-events: none;
+overflow: hidden;
+}
+.confetti-piece {
+position: absolute;
+width: 10px; height: 10px;
+top: -20px;
+opacity: 0;
+animation: confettiFall 2.5s ease-out forwards;
+}
+@keyframes confettiFall {
+0% { opacity: 1; transform: translateY(0) rotate(0deg); }
+100% { opacity: 0; transform: translateY(600px) rotate(720deg); }
+}
+
+@media (max-width: 600px) {
+.scan-success-box { padding: 30px 24px; }
+.scan-success-icon { width: 90px; height: 90px; font-size: 48px; }
+.scan-success-greeting { font-size: 18px; }
+.scan-success-name { font-size: 26px; }
+.scan-success-status { font-size: 14px; padding: 6px 18px; }
+}
 </style>
 </head>
 <body>
@@ -82,6 +260,19 @@ body { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif; c
 </div>
 </div>
 
+<!-- ============ POPUP SUKSES SCAN ============ -->
+<div class="scan-success-overlay" id="scanSuccessOverlay">
+<div class="scan-success-box" id="scanSuccessBox">
+<div class="scan-success-confetti" id="scanConfetti"></div>
+<div class="scan-success-icon" id="scanSuccessIcon">✅</div>
+<div class="scan-success-greeting" id="scanSuccessGreeting">Selamat!</div>
+<div class="scan-success-name" id="scanSuccessName">-</div>
+<div class="scan-success-status" id="scanSuccessStatus">Sudah Hadir</div>
+<div class="scan-success-time" id="scanSuccessTime">⏰ -</div>
+<div class="scan-success-progress"><div class="scan-success-progress-bar"></div></div>
+</div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -105,6 +296,7 @@ let currentScanAbsensiId = null, html5QrCode = null;
 let isLocalUpdate = false;
 let lastKnownServerTimestamp = 0;
 let saveTimeout = null, isSaving = false, pendingSave = false;
+let popupTimer = null;
 
 const HARI_LIST = ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
 const HARI_MAP = {0:'Minggu',1:'Senin',2:'Selasa',3:'Rabu',4:'Kamis',5:'Jumat',6:'Sabtu'};
@@ -139,6 +331,100 @@ t.style.background = color;
 t.style.display = 'block';
 clearTimeout(t._tm);
 t._tm = setTimeout(function() { t.style.display = 'none'; }, 3500);
+}
+
+// ============ POPUP SUKSES SCAN ============
+function showScanSuccessPopup(user, status, waktu) {
+const overlay = document.getElementById('scanSuccessOverlay');
+const box = document.getElementById('scanSuccessBox');
+const icon = document.getElementById('scanSuccessIcon');
+const greeting = document.getElementById('scanSuccessGreeting');
+const nameEl = document.getElementById('scanSuccessName');
+const statusEl = document.getElementById('scanSuccessStatus');
+const timeEl = document.getElementById('scanSuccessTime');
+const confettiEl = document.getElementById('scanConfetti');
+
+// Reset class modifier
+box.classList.remove('warning', 'info');
+
+// Set konten berdasarkan status
+if (status === 'Hadir') {
+icon.textContent = '✅';
+greeting.textContent = 'Selamat!';
+statusEl.textContent = 'Sudah Hadir';
+} else if (status === 'Telat') {
+icon.textContent = '⚠️';
+greeting.textContent = 'Perhatian!';
+statusEl.textContent = 'Hadir (Telat)';
+box.classList.add('warning');
+} else if (status === 'Pulang') {
+icon.textContent = '🏠';
+greeting.textContent = 'Selamat!';
+statusEl.textContent = 'Sudah Pulang';
+} else if (status === 'Terlalu Awal') {
+icon.textContent = '⏳';
+greeting.textContent = 'Terlalu Awal';
+statusEl.textContent = 'Menunggu Waktu';
+box.classList.add('info');
+} else if (status === 'Terlambat') {
+icon.textContent = '❌';
+greeting.textContent = 'Maaf!';
+statusEl.textContent = 'Waktu Sudah Habis';
+box.classList.add('warning');
+} else {
+icon.textContent = '✅';
+greeting.textContent = 'Selamat!';
+statusEl.textContent = status || 'Tercatat';
+}
+
+nameEl.textContent = user.nama;
+timeEl.textContent = '⏰ ' + waktu + ' • ' + (user.jenjang || '');
+
+// Confetti effect (hanya untuk Hadir/Pulang)
+confettiEl.innerHTML = '';
+if (status === 'Hadir' || status === 'Pulang') {
+const colors = ['#a8f0b8', '#4a90e2', '#e83e8c', '#f0ad4e', '#6f42c1', '#28a745', '#fff'];
+for (let i = 0; i < 30; i++) {
+const piece = document.createElement('div');
+piece.className = 'confetti-piece';
+piece.style.left = Math.random() * 100 + '%';
+piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+piece.style.animationDelay = (Math.random() * 0.8) + 's';
+piece.style.animationDuration = (1.8 + Math.random() * 1.2) + 's';
+piece.style.transform = 'rotate(' + (Math.random() * 360) + 'deg)';
+if (Math.random() > 0.5) {
+piece.style.borderRadius = '50%';
+}
+confettiEl.appendChild(piece);
+}
+}
+
+// Reset animasi progress bar
+const progressBar = box.querySelector('.scan-success-progress-bar');
+progressBar.style.animation = 'none';
+void progressBar.offsetWidth;
+progressBar.style.animation = 'progressShrink 2.5s linear forwards';
+
+// Reset animasi icon
+icon.style.animation = 'none';
+void icon.offsetWidth;
+icon.style.animation = 'iconPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s both';
+
+// Tampilkan overlay
+overlay.classList.add('show');
+
+// Auto-close setelah 2.5 detik
+if (popupTimer) clearTimeout(popupTimer);
+popupTimer = setTimeout(function() {
+overlay.classList.remove('show');
+popupTimer = null;
+}, 2500);
+}
+
+function hideScanSuccessPopup() {
+const overlay = document.getElementById('scanSuccessOverlay');
+overlay.classList.remove('show');
+if (popupTimer) { clearTimeout(popupTimer); popupTimer = null; }
 }
 
 async function saveData() {
@@ -316,12 +602,13 @@ const waktu = new Date().toLocaleTimeString('id-ID');
 const status = getStatusKehadiran(waktu, a);
 a.hadir.push({ id: user.id, waktu: waktu, status: status, manual: false });
 saveData();
-if (alreadyScanned) showToast('ℹ️ ' + user.nama + ' sudah scan', '#f0ad4e');
-else if (status === 'Hadir') showToast('✅ ' + user.nama + ' Hadir');
-else if (status === 'Telat') showToast('⚠️ ' + user.nama + ' Telat', '#f0ad4e');
-else if (status === 'Terlalu Awal') showToast('⏳ ' + user.nama + ' terlalu awal', '#17a2b8');
-else if (status === 'Terlambat') showToast('❌ ' + user.nama + ' terlambat', '#d9534f');
-else showToast('✅ ' + user.nama + ' - ' + status);
+
+// 🎉 TAMPILKAN POPUP SUKSES
+showScanSuccessPopup(user, status, waktu);
+
+// Toast tambahan untuk info (kecuali untuk status sukses yang sudah ada popup)
+if (alreadyScanned) showToast('ℹ️ ' + user.nama + ' sudah scan sebelumnya', '#f0ad4e');
+
 renderHadirList(); renderProgramScanList();
 }
 function parseTime(timeStr) {
@@ -358,9 +645,15 @@ return '<div class="hadir-item"><div><div class="hadir-nama">' + esc(u.nama) + '
 }
 
 document.addEventListener('keydown', function(e) {
-if (e.key === 'Escape' && scanModal.classList.contains('show')) closeScanModal();
+if (e.key === 'Escape') {
+if (document.getElementById('scanSuccessOverlay').classList.contains('show')) hideScanSuccessPopup();
+else if (scanModal.classList.contains('show')) closeScanModal();
+}
 });
 scanModal.addEventListener('click', function(e) { if (e.target.id === 'scanModal') closeScanModal(); });
+document.getElementById('scanSuccessOverlay').addEventListener('click', function(e) {
+if (e.target.id === 'scanSuccessOverlay') hideScanSuccessPopup();
+});
 
 loadData();
 console.log('[INIT] Panel Scan dimuat. Tanggal:', getTodayStr(), '| Hari:', getTodayHari());
