@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a0e1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>📷 Scan Absensi - Mobile</title>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body {
+  min-height: 100vh;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: #e8ecf4;
+  background: #0a0e1a;
+  overflow-x: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+}
+/* Background */
+.bg-mesh {
+  position: fixed; inset: 0; z-index: -2;
+  background:
+    radial-gradient(ellipse at 20% 30%, #1a2b5c 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 70%, #3b1a5c 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 50%, #0f1a3a 0%, #050814 100%);
+}
+.bg-blob {
+  position: fixed; border-radius: 50%; filter: blur(80px);
+  opacity: 0.55; z-index: -1; pointer-events: none;
+  animation: blobFloat 22s ease-in-out infinite alternate;
+}
+.bg-blob.b1 { width: 300px; height: 300px; background: #4a90e2; top: -80px; left: -60px; }
+.bg-blob.b2 { width: 280px; height: 280px; background: #e83e8c; bottom: -60px; right: -40px; animation-delay: -7s; }
+.bg-blob.b3 { width: 240px; height: 240px; background: #6f42c1; top: 40%; left: 30%; animation-delay: -14s; }
+@keyframes blobFloat {
+  0%   { transform: translate(0,0) scale(1); }
+  100% { transform: translate(30px,-20px) scale(1.1); }
+}
+
+/* Container */
+.container {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 12px 14px 100px;
+  min-height: 100vh;
+}
+
+/* Header */
+.header {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 16px;
+  background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.03) 100%);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 18px;
+  margin-bottom: 14px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+  position: sticky; top: 8px; z-index: 50;
+}
+.back-btn {
+  width: 40px; height: 40px;
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 12px;
+  color: #fff; font-size: 18px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  backdrop-filter: blur(10px);
+}
+.back-btn:active { transform: scale(0.95); }
+.header-title {
+  flex: 1; min-width: 0;
+  font-size: 16px; font-weight: 700;
+  background: linear-gradient(135deg, #fff 0%, #a8c5ff 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.header-badge {
+  background: linear-gradient(135deg, rgba(40,167,69,0.7) 0%, rgba(33,136,56,0.6) 100%);
+  color: #fff; padding: 5px 10px; border-radius: 10px;
+  font-size: 11px; font-weight: 700;
+  border: 1px solid rgba(40,167,69,0.5);
+  white-space: nowrap;
+}
+
+/* Program Selector */
+.program-selector {
+  background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.03) 100%);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 18px;
+  padding: 14px;
+  margin-bottom: 14px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+}
+.program-selector label {
+  display: block;
+  font-size: 11px; font-weight: 700;
+  color: rgba(255,255,255,0.7);
+  text-transform: uppercase; letter-spacing: 1px;
+  margin-bottom: 8px;
+}
+.program-list {
+  display: flex; flex-direction: column; gap: 8px;
+  max-height: 200px; overflow-y: auto;
+}
+.program-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 14px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 13px;
+}
+.program-item:active { transform: scale(0.98); }
+.program-item.active {
+  background: linear-gradient(135deg, rgba(111,66,193,0.4) 0%, rgba(90,50,163,0.3) 100%);
+  border-color: rgba(111,66,193,0.6);
+  box-shadow: 0 4px 16px rgba(111,66,193,0.3);
+}
+.program-item .pi-icon { font-size: 20px; }
+.program-item .pi-info { flex: 1; min-width: 0; }
+.program-item .pi-name {
+  font-weight: 700; color: #fff;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.program-item .pi-time { font-size: 11px; color: rgba(255,255,255,0.6); margin-top: 2px; }
+.program-item .pi-check {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.3);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; color: transparent;
+  flex-shrink: 0;
+}
+.program-item.active .pi-check {
+  background: #28a745; border-color: #28a745; color: #fff;
+}
+
+/* Scanner Area */
+.scanner-container {
+  background: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02) 100%);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 20px;
+  padding: 14px;
+  margin-bottom: 14px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  position: relative;
+}
+.scanner-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 12px;
+}
+.scanner-title {
+  font-size: 14px; font-weight: 700; color: #fff;
+  display: flex; align-items: center; gap: 8px;
+}
+.scanner-status {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 10px;
+  font-size: 11px; font-weight: 700;
+  background: rgba(108,117,125,0.3);
+  border: 1px solid rgba(108,117,125,0.4);
+  color: rgba(255,255,255,0.7);
+}
+.scanner-status.active {
+  background: rgba(40,167,69,0.3);
+  border-color: rgba(40,167,69,0.5);
+  color: #a8f0b8;
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+#qr-reader {
+  width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid rgba(111,66,193,0.5);
+  background: #000;
+  min-height: 280px;
+}
+#qr-reader video { border-radius: 14px !important; }
+#qr-reader__dashboard_section_csr button,
+#qr-reader__dashboard_section_swaplink {
+  background: rgba(111,66,193,0.6) !important;
+  color: #fff !important;
+  border: 1px solid rgba(111,66,193,0.5) !important;
+  border-radius: 8px !important;
+  padding: 8px 14px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  margin: 4px !important;
+}
+
+/* Scan Result Overlay */
+.scan-result-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.85);
+  backdrop-filter: blur(10px);
+  display: none;
+  align-items: center; justify-content: center;
+  z-index: 100;
+  animation: fadeIn 0.3s;
+}
+.scan-result-overlay.show { display: flex; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.scan-result-card {
+  width: 90%; max-width: 360px;
+  background: linear-gradient(135deg, rgba(30,40,70,0.95) 0%, rgba(20,25,50,0.9) 100%);
+  backdrop-filter: blur(32px) saturate(200%);
+  border: 2px solid rgba(255,255,255,0.2);
+  border-radius: 24px;
+  padding: 28px 24px;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.6);
+  animation: popIn 0.4s cubic-bezier(0.175,0.885,0.32,1.275);
+}
+@keyframes popIn {
+  from { transform: scale(0.7); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.scan-result-card.success { border-color: rgba(40,167,69,0.6); }
+.scan-result-card.warning { border-color: rgba(240,173,78,0.6); }
+.scan-result-card.error { border-color: rgba(217,83,79,0.6); }
+.scan-result-card.info { border-color: rgba(23,162,184,0.6); }
+.sr-icon {
+  width: 80px; height: 80px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 42px;
+  margin: 0 auto 16px;
+  border: 3px solid rgba(255,255,255,0.3);
+}
+.scan-result-card.success .sr-icon { background: rgba(40,167,69,0.3); }
+.scan-result-card.warning .sr-icon { background: rgba(240,173,78,0.3); }
+.scan-result-card.error .sr-icon { background: rgba(217,83,79,0.3); }
+.scan-result-card.info .sr-icon { background: rgba(23,162,184,0.3); }
+.sr-title {
+  font-size: 22px; font-weight: 800; color: #fff;
+  margin-bottom: 6px;
+}
+.sr-name {
+  font-size: 16px; font-weight: 600; color: #a8c5ff;
+  margin-bottom: 4px;
+}
+.sr-meta {
+  font-size: 13px; color: rgba(255,255,255,0.6);
+  margin-bottom: 16px;
+}
+.sr-time {
+  display: inline-block;
+  padding: 6px 14px;
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 12px;
+  font-size: 14px; font-weight: 700;
+  color: #fff;
+  font-family: monospace;
+}
+
+/* Stats Bar */
+.stats-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.stat-card {
+  background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.03) 100%);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 14px;
+  padding: 12px 8px;
+  text-align: center;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+}
+.stat-val {
+  font-size: 22px; font-weight: 800;
+  color: #a8c5ff;
+  line-height: 1;
+}
+.stat-val.green { color: #a8f0b8; }
+.stat-val.orange { color: #ffd89a; }
+.stat-val.red { color: #ff9a97; }
+.stat-lbl {
+  font-size: 10px; color: rgba(255,255,255,0.6);
+  text-transform: uppercase; letter-spacing: 0.5px;
+  margin-top: 4px; font-weight: 600;
+}
+
+/* Hadir List */
+.hadir-section {
+  background: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02) 100%);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 18px;
+  padding: 14px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+}
+.hadir-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 10px;
+}
+.hadir-title {
+  font-size: 14px; font-weight: 700; color: #fff;
+  display: flex; align-items: center; gap: 8px;
+}
+.hadir-count {
+  background: linear-gradient(135deg, rgba(40,167,69,0.6) 0%, rgba(33,136,56,0.5) 100%);
+  color: #fff; padding: 3px 10px; border-radius: 10px;
+  font-size: 11px; font-weight: 700;
+  border: 1px solid rgba(40,167,69,0.4);
+}
+.hadir-list {
+  max-height: 320px;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.hadir-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 10px;
+  animation: slideIn 0.3s ease;
+}
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.hadir-avatar {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(74,144,226,0.6) 0%, rgba(111,66,193,0.5) 100%);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 14px; color: #fff;
+  border: 2px solid rgba(255,255,255,0.2);
+  flex-shrink: 0;
+}
+.hadir-info { flex: 1; min-width: 0; }
+.hadir-name {
+  font-weight: 700; color: #fff; font-size: 13px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.hadir-meta {
+  font-size: 11px; color: rgba(255,255,255,0.5);
+  margin-top: 2px;
+}
+.hadir-time {
+  font-family: monospace;
+  font-size: 12px; font-weight: 700;
+  color: #a8f0b8;
+  flex-shrink: 0;
+}
+.hadir-badge {
+  padding: 2px 8px; border-radius: 8px;
+  font-size: 10px; font-weight: 700;
+  flex-shrink: 0;
+}
+.hadir-badge.hadir { background: rgba(40,167,69,0.3); color: #a8f0b8; border: 1px solid rgba(40,167,69,0.5); }
+.hadir-badge.telat { background: rgba(240,173,78,0.3); color: #ffd89a; border: 1px solid rgba(240,173,78,0.5); }
+.hadir-empty {
+  text-align: center; padding: 24px 12px;
+  color: rgba(255,255,255,0.5);
+  font-style: italic; font-size: 13px;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  top: 80px; left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(135deg, rgba(40,167,69,0.95) 0%, rgba(33,136,56,0.9) 100%);
+  color: #fff;
+  padding: 12px 20px;
+  border-radius: 14px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  z-index: 200;
+  display: none;
+  max-width: 90%;
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.25);
+  font-weight: 600;
+  font-size: 13px;
+  text-align: center;
+}
+.toast.show { display: block; animation: slideDown 0.3s; }
+@keyframes slideDown {
+  from { transform: translate(-50%, -20px); opacity: 0; }
+  to { transform: translate(-50%, 0); opacity: 1; }
+}
+
+/* Empty State */
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  background: linear-gradient(135deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.02) 100%);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 18px;
+}
+.empty-state .icon { font-size: 50px; opacity: 0.4; margin-bottom: 12px; }
+.empty-state h3 { color: rgba(255,255,255,0.8); margin-bottom: 8px; font-size: 16px; }
+.empty-state p { color: rgba(255,255,255,0.5); font-size: 13px; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 2px; }
+
+/* Loading */
+.loading-spinner {
+  display: inline-block;
+  width: 16px; height: 16px;
+  border: 2px solid rgba(255,255,255,0.2);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Responsive */
+@media (max-width: 380px) {
+  .container { padding: 10px 10px 80px; }
+  .stat-val { font-size: 18px; }
+  .sr-title { font-size: 18px; }
+}
+</style>
+</head>
+<body>
+<div class="bg-mesh"></div>
+<div class="bg-blob b1"></div>
+<div class="bg-blob b2"></div>
+<div class="bg-blob b3"></div>
+
+<div class="container">
+  <!-- Header -->
+  <div class="header">
+    <button class="back-btn" onclick="goBack()">←</button>
+    <div class="header-title">📷 Scan Absensi</div>
+    <div class="header-badge" id="liveBadge">● LIVE</div>
+  </div>
+
+  <!-- Program Selector -->
+  <div class="program-selector">
+    <label>📋 Pilih Program Absensi</label>
+    <div class="program-list" id="programList">
+      <div class="empty-state" style="padding:20px;">
+        <div class="loading-spinner"></div>
+        <p style="margin-top:10px;">Memuat data...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scanner -->
+  <div class="scanner-container">
+    <div class="scanner-header">
+      <div class="scanner-title">📸 Scanner QR</div>
+      <div class="scanner-status" id="scannerStatus">⏸ Tidak Aktif</div>
+    </div>
+    <div id="qr-reader"></div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-bar">
+    <div class="stat-card">
+      <div class="stat-val green" id="statHadir">0</div>
+      <div class="stat-lbl">Hadir</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val orange" id="statTelat">0</div>
+      <div class="stat-lbl">Telat</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="statTotal">0</div>
+      <div class="stat-lbl">Total Peserta</div>
+    </div>
+  </div>
+
+  <!-- Hadir List -->
+  <div class="hadir-section">
+    <div class="hadir-header">
+      <div class="hadir-title">✅ Daftar Hadir</div>
+      <div class="hadir-count" id="hadirCount">0</div>
+    </div>
+    <div class="hadir-list" id="hadirList">
+      <div class="hadir-empty">Belum ada yang scan</div>
+    </div>
+  </div>
+</div>
+
+<!-- Scan Result Overlay -->
+<div class="scan-result-overlay" id="scanResultOverlay" onclick="closeScanResult()">
+  <div class="scan-result-card" id="scanResultCard" onclick="event.stopPropagation()">
+    <div class="sr-icon" id="srIcon">✅</div>
+    <div class="sr-title" id="srTitle">Berhasil!</div>
+    <div class="sr-name" id="srName">-</div>
+    <div class="sr-meta" id="srMeta">-</div>
+    <div class="sr-time" id="srTime">-</div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== FIREBASE CONFIG =====
+const firebaseConfig = {
+  apiKey: "AIzaSyC2GbrO1vcURAHkHVTtjrRtjWODTZUNFjk",
+  authDomain: "rekap-7b19b.firebaseapp.com",
+  projectId: "rekap-7b19b",
+  storageBucket: "rekap-7b19b.firebasestorage.app",
+  messagingSenderId: "456684750167",
+  appId: "1:456684750167:web:789e0aa2bc29e5b7026a12",
+  measurementId: "G-6T0N37C8FT"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// ===== STATE =====
+let dataList = [];
+let absensiProgramList = [];
+let absensiList = [];
+let selectedProgramId = null;
+let currentEntriId = null;
+let html5QrCode = null;
+let lastScan = { text: '', time: 0 };
+let isLocalUpdate = false;
+
+// ===== UTILITIES =====
+const HARI_MAP = { 0: 'Minggu', 1: 'Senin', 2: 'Selasa', 3: 'Rabu', 4: 'Kamis', 5: 'Jumat', 6: 'Sabtu' };
+function getLocalDateStr(date) {
+  date = date || new Date();
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+function parseTime(t) {
+  if (!t) return 0;
+  const p = t.split(' ')[0].split(':');
+  return parseInt(p[0]) * 60 + parseInt(p[1] || 0);
+}
+function norm(v) { return String(v || '').trim().toLowerCase(); }
+function esc(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function showToast(msg, color) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = color ? `linear-gradient(135deg, ${color}ee 0%, ${color}dd 100%)` : 'linear-gradient(135deg, rgba(40,167,69,0.95) 0%, rgba(33,136,56,0.9) 100%)';
+  t.classList.add('show');
+  clearTimeout(t._tm);
+  t._tm = setTimeout(() => t.classList.remove('show'), 2500);
+}
+function vibrate(pattern) {
+  if (navigator.vibrate) navigator.vibrate(pattern);
+}
+function playBeep(success) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.frequency.value = success ? 880 : 220;
+    gain.gain.setValueAtTime(0.3, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.2);
+    osc.start(); osc.stop(ctx.currentTime + 0.2);
+  } catch(e) {}
+}
+function goBack() {
+  if (document.referrer && document.referrer !== window.location.href) {
+    window.history.back();
+  } else {
+    showToast('⚠️ Tidak ada halaman sebelumnya', '#f0ad4e');
+  }
+}
+
+// ===== LOAD DATA =====
+function loadData() {
+  db.collection('app_state').doc('main_data').onSnapshot((doc) => {
+    if (isLocalUpdate) return;
+    if (doc.exists) {
+      const d = doc.data();
+      dataList = d.dataList || [];
+      absensiProgramList = d.absensiProgramList || [];
+      absensiList = d.absensiList || [];
+      renderProgramList();
+      if (currentEntriId) renderHadirList();
+    }
+  }, (err) => {
+    console.error(err);
+    showToast('⚠️ Koneksi database terputus', '#d9534f');
+  });
+}
+
+// ===== SAVE DATA (Transaction) =====
+async function saveData() {
+  isLocalUpdate = true;
+  try {
+    await db.runTransaction(async (tx) => {
+      const docRef = db.collection('app_state').doc('main_data');
+      const doc = await tx.get(docRef);
+      const existing = doc.exists ? doc.data() : {};
+      tx.set(docRef, {
+        ...existing,
+        absensiList: JSON.parse(JSON.stringify(absensiList)),
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    });
+  } catch(e) {
+    console.error('Save error:', e);
+    showToast('⚠️ Gagal menyimpan', '#d9534f');
+  } finally {
+    setTimeout(() => { isLocalUpdate = false; }, 1500);
+  }
+}
+
+// ===== SYNC ENTRI =====
+function syncEntri() {
+  const todayStr = getLocalDateStr();
+  const todayDate = new Date(parseInt(todayStr.split('-')[0]), parseInt(todayStr.split('-')[1])-1, parseInt(todayStr.split('-')[2]));
+  let created = 0, needsSave = false;
+  let counterAbsensi = absensiList.reduce((m, a) => {
+    const n = parseInt((a.id || '').replace('ENT-', '')) || 0;
+    return Math.max(m, n);
+  }, 0) + 1;
+
+  absensiProgramList.forEach(p => {
+    const mulaiStr = p.tanggalDibuat || todayStr;
+    const mp = mulaiStr.split('-');
+    const mulaiDate = new Date(parseInt(mp[0]), parseInt(mp[1])-1, parseInt(mp[2]));
+    for (let d = new Date(mulaiDate.getTime()); d <= todayDate; d.setDate(d.getDate() + 1)) {
+      const hari = HARI_MAP[d.getDay()];
+      if (!p.hariWajib.includes(hari)) continue;
+      const tglStr = getLocalDateStr(d);
+      const exists = absensiList.some(a => a.absensiProgramId === p.id && a.tanggal === tglStr);
+      if (exists) continue;
+      absensiList.push({
+        id: 'ENT-' + String(counterAbsensi++).padStart(4, '0'),
+        absensiProgramId: p.id,
+        namaKegiatan: p.nama + ' - ' + tglStr,
+        tanggal: tglStr, jadwal: hari,
+        peserta: (p.peserta || []).slice(), hadir: [],
+        waktuMulai: p.waktuMulai || '00:00',
+        waktuSelesai: p.waktuSelesai || '23:59',
+        telatAktif: p.telatAktif,
+        telatDari: p.telatDari, telatSampai: p.telatSampai
+      });
+      created++; needsSave = true;
+    }
+  });
+  if (needsSave) saveData();
+  return created;
+}
+
+// ===== RENDER PROGRAM LIST =====
+function renderProgramList() {
+  const container = document.getElementById('programList');
+  const todayHari = HARI_MAP[new Date().getDay()];
+  const todayStr = getLocalDateStr();
+  
+  const activePrograms = absensiProgramList.filter(p => p.hariWajib.includes(todayHari));
+  
+  if (activePrograms.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="icon">📋</div>
+        <h3>Tidak Ada Program Aktif</h3>
+        <p>Tidak ada program absensi untuk hari <b>${todayHari}</b></p>
+      </div>`;
+    return;
+  }
+
+  // Sort by waktuMulai terdekat
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  activePrograms.sort((a, b) => {
+    const da = Math.abs(parseTime(a.waktuMulai || '00:00') - nowMin);
+    const db = Math.abs(parseTime(b.waktuMulai || '00:00') - nowMin);
+    return da - db;
+  });
+
+  container.innerHTML = activePrograms.map(p => {
+    const isActive = selectedProgramId === p.id;
+    const entri = absensiList.find(a => a.absensiProgramId === p.id && a.tanggal === todayStr);
+    const hadirCount = entri ? (entri.hadir || []).length : 0;
+    return `
+      <div class="program-item ${isActive ? 'active' : ''}" onclick="selectProgram('${p.id}')">
+        <div class="pi-icon">${isActive ? '✅' : '📋'}</div>
+        <div class="pi-info">
+          <div class="pi-name">${esc(p.nama)}</div>
+          <div class="pi-time">⏰ ${p.waktuMulai || '00:00'} - ${p.waktuSelesai || '23:59'} • 👥 ${(p.peserta||[]).length} peserta • ✅ ${hadirCount} hadir</div>
+        </div>
+        <div class="pi-check">${isActive ? '✓' : ''}</div>
+      </div>`;
+  }).join('');
+
+  // Auto-select first if none selected
+  if (!selectedProgramId && activePrograms.length > 0) {
+    selectProgram(activePrograms[0].id);
+  }
+}
+
+function selectProgram(programId) {
+  selectedProgramId = programId;
+  const todayStr = getLocalDateStr();
+  const entri = absensiList.find(a => a.absensiProgramId === programId && a.tanggal === todayStr);
+  currentEntriId = entri ? entri.id : null;
+  
+  renderProgramList();
+  renderHadirList();
+  
+  if (currentEntriId) {
+    startScanner();
+  } else {
+    stopScanner();
+    showToast('⚠️ Entri hari ini belum tersedia', '#f0ad4e');
+  }
+}
+
+// ===== SCANNER =====
+function startScanner() {
+  if (html5QrCode) return;
+  try {
+    html5QrCode = new Html5Qrcode('qr-reader');
+    html5QrCode.start(
+      { facingMode: 'environment' },
+      { fps: 10, qrbox: { width: 250, height: 250 } },
+      onScanSuccess,
+      () => {}
+    ).then(() => {
+      document.getElementById('scannerStatus').classList.add('active');
+      document.getElementById('scannerStatus').innerHTML = '🟢 Aktif';
+    }).catch(err => {
+      showToast('❌ Gagal akses kamera: ' + err, '#d9534f');
+    });
+  } catch(e) {
+    showToast('❌ Error scanner: ' + e.message, '#d9534f');
+  }
+}
+
+function stopScanner() {
+  if (!html5QrCode) return;
+  const inst = html5QrCode;
+  html5QrCode = null;
+  inst.stop().then(() => inst.clear()).catch(() => {});
+  document.getElementById('scannerStatus').classList.remove('active');
+  document.getElementById('scannerStatus').innerHTML = '⏸ Tidak Aktif';
+}
+
+function onScanSuccess(text) {
+  if (text === lastScan.text && Date.now() - lastScan.time < 3000) return;
+  lastScan = { text, time: Date.now() };
+
+  if (!text.startsWith('ACCESS:')) {
+    showScanResult('error', '❌', 'QR Tidak Valid', 'Format QR tidak dikenali', '-', '');
+    playBeep(false); vibrate([200, 100, 200]);
+    return;
+  }
+
+  const kode = text.replace('ACCESS:', '');
+  const user = dataList.find(d => norm(d.kodeAkses) === norm(kode));
+  if (!user) {
+    showScanResult('error', '❌', 'Kode Tidak Terdaftar', `Kode "${kode}" tidak ditemukan`, '-', '');
+    playBeep(false); vibrate([200, 100, 200]);
+    return;
+  }
+
+  const entri = absensiList.find(a => a.id === currentEntriId);
+  if (!entri) {
+    showScanResult('error', '❌', 'Entri Tidak Ditemukan', 'Silakan pilih program absensi', '-', '');
+    playBeep(false); vibrate([200, 100, 200]);
+    return;
+  }
+
+  if (!entri.peserta.includes(user.id)) {
+    showScanResult('warning', '⚠️', 'Bukan Peserta', `${user.nama} tidak terdaftar di absensi ini`, user.jenjang, '');
+    playBeep(false); vibrate([200, 100, 200]);
+    return;
+  }
+
+  if (!entri.hadir) entri.hadir = [];
+  const alreadyScanned = entri.hadir.some(h => h.id === user.id);
+  if (alreadyScanned) {
+    entri.hadir = entri.hadir.filter(h => h.id !== user.id);
+  }
+
+  const waktu = new Date().toLocaleTimeString('id-ID');
+  const status = getStatusKehadiran(waktu, entri);
+  entri.hadir.push({ id: user.id, waktu, status, manual: false });
+  
+  saveData();
+
+  let icon = '✅', title = 'HADIR', cardClass = 'success';
+  if (status === 'Telat') { icon = '⚠️'; title = 'TELAT'; cardClass = 'warning'; }
+  else if (status === 'Terlalu Awal') { icon = '⏳'; title = 'TERLALU AWAL'; cardClass = 'info'; }
+  else if (status === 'Terlambat') { icon = '❌'; title = 'TERLAMBAT'; cardClass = 'error'; }
+
+  if (alreadyScanned) {
+    showScanResult('info', 'ℹ️', 'SUDAH SCAN', user.nama, user.jenjang, waktu);
+    playBeep(true); vibrate([100]);
+  } else {
+    showScanResult(cardClass, icon, title, user.nama, user.jenjang, waktu);
+    playBeep(true); vibrate([100, 50, 100]);
+  }
+
+  renderHadirList();
+  renderProgramList();
+}
+
+function getStatusKehadiran(scanTime, absensi) {
+  const scan = parseTime(scanTime);
+  const mulai = parseTime(absensi.waktuMulai);
+  const selesai = parseTime(absensi.waktuSelesai || '23:59');
+  if (scan < mulai) return 'Terlalu Awal';
+  if (scan > selesai) return 'Terlambat';
+  if (absensi.telatAktif && absensi.telatSampai) {
+    if (scan > parseTime(absensi.telatSampai)) return 'Telat';
+  }
+  return 'Hadir';
+}
+
+function showScanResult(cardClass, icon, title, name, meta, time) {
+  const overlay = document.getElementById('scanResultOverlay');
+  const card = document.getElementById('scanResultCard');
+  card.className = 'scan-result-card ' + cardClass;
+  document.getElementById('srIcon').textContent = icon;
+  document.getElementById('srTitle').textContent = title;
+  document.getElementById('srName').textContent = name;
+  document.getElementById('srMeta').textContent = meta || '-';
+  document.getElementById('srTime').textContent = time ? '⏰ ' + time : '';
+  overlay.classList.add('show');
+  clearTimeout(overlay._tm);
+  overlay._tm = setTimeout(closeScanResult, 2200);
+}
+
+function closeScanResult() {
+  document.getElementById('scanResultOverlay').classList.remove('show');
+}
+
+// ===== RENDER HADIR LIST =====
+function renderHadirList() {
+  const entri = absensiList.find(a => a.id === currentEntriId);
+  const listEl = document.getElementById('hadirList');
+  const countEl = document.getElementById('hadirCount');
+  const program = absensiProgramList.find(p => p.id === selectedProgramId);
+  
+  if (!entri) {
+    listEl.innerHTML = '<div class="hadir-empty">Pilih program absensi terlebih dahulu</div>';
+    countEl.textContent = '0';
+    document.getElementById('statHadir').textContent = '0';
+    document.getElementById('statTelat').textContent = '0';
+    document.getElementById('statTotal').textContent = '0';
+    return;
+  }
+
+  const hadir = entri.hadir || [];
+  countEl.textContent = hadir.length;
+  
+  // Stats
+  const totalHadir = hadir.filter(h => h.status === 'Hadir' || h.status === 'Pulang').length;
+  const totalTelat = hadir.filter(h => h.status === 'Telat').length;
+  document.getElementById('statHadir').textContent = totalHadir;
+  document.getElementById('statTelat').textContent = totalTelat;
+  document.getElementById('statTotal').textContent = (program?.peserta || []).length;
+
+  if (hadir.length === 0) {
+    listEl.innerHTML = '<div class="hadir-empty">Belum ada yang scan</div>';
+    return;
+  }
+
+  listEl.innerHTML = hadir.slice().reverse().map(h => {
+    const u = dataList.find(x => x.id === h.id);
+    if (!u) return '';
+    const initial = (u.nama || '?').charAt(0).toUpperCase();
+    let badgeClass = 'hadir', badgeText = '✓ Hadir';
+    if (h.status === 'Telat') { badgeClass = 'telat'; badgeText = '⚠ Telat'; }
+    else if (h.status === 'Terlalu Awal') { badgeClass = 'telat'; badgeText = '⏳ Awal'; }
+    else if (h.status === 'Terlambat') { badgeClass = 'telat'; badgeText = '❌ Lambat'; }
+    return `
+      <div class="hadir-item">
+        <div class="hadir-avatar">${initial}</div>
+        <div class="hadir-info">
+          <div class="hadir-name">${esc(u.nama)}</div>
+          <div class="hadir-meta">${esc(u.jenjang || '-')}</div>
+        </div>
+        <div class="hadir-badge ${badgeClass}">${badgeText}</div>
+        <div class="hadir-time">${esc(h.waktu)}</div>
+      </div>`;
+  }).join('');
+}
+
+// ===== INIT =====
+loadData();
+syncEntri();
+
+// Auto refresh program list setiap 30 detik
+setInterval(() => {
+  syncEntri();
+  renderProgramList();
+}, 30000);
+
+// Handle visibility change (hemat baterai saat tab tidak aktif)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    stopScanner();
+  } else if (currentEntriId && selectedProgramId) {
+    startScanner();
+  }
+});
+
+// Prevent zoom on double tap
+let lastTouchEnd = 0;
+document.addEventListener('touchend', (e) => {
+  const now = Date.now();
+  if (now - lastTouchEnd <= 300) e.preventDefault();
+  lastTouchEnd = now;
+}, false);
+</script>
+</body>
+</html>
