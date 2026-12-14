@@ -193,8 +193,8 @@ body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;color:#e
 </div>
 </div>
 
-<!-- SYNC MONITOR -->
-<div class="sync-monitor" id="syncMonitor" onclick="toggleSyncMonitor()">
+<!-- SYNC MONITOR (Ditambahkan class 'minimized' agar mulai dalam keadaan kecil) -->
+<div class="sync-monitor minimized" id="syncMonitor" onclick="toggleSyncMonitor()">
 <div class="sync-monitor-header">
 <div class="sync-status-dot online" id="syncStatusDot"></div>
 <div class="sync-title" id="syncTitle">Tersinkron</div>
@@ -258,7 +258,7 @@ let syncInProgress = false;
 
 // SYNC MONITOR VARS
 let syncLog = [];
-let syncMonitorMinimized = false;
+let syncMonitorMinimized = true; // >>> PERBARUAN: Default true (minimize)
 let lastSyncTime = null;
 let popupTimer = null;
 let lastScan = { text: '', time: 0 };
@@ -293,7 +293,6 @@ const norm = v => String(v || '').trim().toLowerCase();
 function findByKode(kode) { return dataList.find(d => norm(d.kodeAkses) === norm(kode)); }
 function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
-// >>> PERBARUAN: Toast dengan animasi fade in/out dari kanan <<<
 function showToast(msg, color) {
   color = color || '#28a745';
   const t = document.getElementById('toast');
@@ -308,7 +307,7 @@ function showToast(msg, color) {
     setTimeout(() => {
       t.style.display = 'none';
       t.classList.remove('hiding');
-    }, 300); // Sesuaikan dengan durasi animasi slideOutRight
+    }, 300);
   }, 2500);
 }
 
@@ -699,7 +698,6 @@ function getEntriTodayForProgram(programId) {
 // POPUP SUKSES SCAN
 // ============================================================
 function showScanSuccessPopup(user, status, waktu) {
-  // >>> PERBARUAN: Jeda kamera saat popup muncul <<<
   if (html5QrCode) {
     try { html5QrCode.pause(true); } catch(e) { console.warn('Gagal pause kamera', e); }
   }
@@ -785,7 +783,6 @@ function hideScanSuccessPopup() {
   overlay.classList.remove('show');
   if (popupTimer) { clearTimeout(popupTimer); popupTimer = null; }
   
-  // >>> PERBARUAN: Hidupkan kembali kamera saat popup hilang <<<
   if (html5QrCode) {
     try { html5QrCode.resume(); } catch(e) { console.warn('Gagal resume kamera', e); }
   }
@@ -843,14 +840,12 @@ function processScanQueue() {
     
     if (!a.hadir) a.hadir = [];
     
-    // >>> PERBARUAN: Cek apakah sudah scan sebelumnya <<<
     const alreadyScanned = a.hadir.some(h => h.id === user.id);
     if (alreadyScanned) {
-      // Hanya tampilkan notifikasi ringan, JANGAN tampilkan popup berat
       showToast('ℹ️ ' + user.nama + ' sudah tercatat hadir', '#f0ad4e');
       addSyncLog('warn', `⚠️ ${user.nama} sudah scan sebelumnya, diabaikan`);
       finishScanProcessing();
-      return; // Hentikan pemrosesan lebih lanjut
+      return;
     }
     
     const waktu = new Date().toLocaleTimeString('id-ID');
@@ -974,7 +969,7 @@ function openScanModal(id) {
 
 function closeScanModal() {
   stopScanner();
-  hideScanSuccessPopup(); // Pastikan popup juga tertutup jika modal ditutup
+  hideScanSuccessPopup();
   scanModal.classList.remove('show');
   document.body.style.overflow = '';
   currentScanAbsensiId = null;
