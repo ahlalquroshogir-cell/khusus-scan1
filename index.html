@@ -59,14 +59,8 @@ body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;color:#e
 .hadir-empty{text-align:center;padding:24px;color:rgba(255,255,255,.5);font-style:italic}
 
 /* ============ TOAST NOTIFIKASI RINGAN (FADE IN KANAN) ============ */
-@keyframes slideInRight {
-  from { opacity: 0; transform: translateX(120px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-@keyframes slideOutRight {
-  from { opacity: 1; transform: translateX(0); }
-  to { opacity: 0; transform: translateX(120px); }
-}
+@keyframes slideInRight { from { opacity: 0; transform: translateX(120px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes slideOutRight { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(120px); } }
 .toast{
   position:fixed;top:24px;right:24px;
   background:linear-gradient(135deg,rgba(40,167,69,.9) 0%,rgba(33,136,56,.85) 100%);
@@ -76,9 +70,7 @@ body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;color:#e
   border:1px solid rgba(255,255,255,.25);font-weight:600;font-size:14px;
   animation: slideInRight 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
-.toast.hiding {
-  animation: slideOutRight 0.3s ease-in forwards;
-}
+.toast.hiding { animation: slideOutRight 0.3s ease-in forwards; }
 
 /* ============ POPUP SUKSES SCAN ============ */
 .scan-success-overlay{position:fixed;inset:0;background:rgba(5,8,20,.85);backdrop-filter:blur(18px) saturate(180%);display:flex;justify-content:center;align-items:center;z-index:9000;opacity:0;visibility:hidden;transition:opacity .35s ease,visibility .35s ease;padding:30px}
@@ -193,7 +185,7 @@ body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;color:#e
 </div>
 </div>
 
-<!-- SYNC MONITOR (Ditambahkan class 'minimized' agar mulai dalam keadaan kecil) -->
+<!-- SYNC MONITOR -->
 <div class="sync-monitor minimized" id="syncMonitor" onclick="toggleSyncMonitor()">
 <div class="sync-monitor-header">
 <div class="sync-status-dot online" id="syncStatusDot"></div>
@@ -258,7 +250,7 @@ let syncInProgress = false;
 
 // SYNC MONITOR VARS
 let syncLog = [];
-let syncMonitorMinimized = true; // >>> PERBARUAN: Default true (minimize)
+let syncMonitorMinimized = true;
 let lastSyncTime = null;
 let popupTimer = null;
 let lastScan = { text: '', time: 0 };
@@ -300,7 +292,6 @@ function showToast(msg, color) {
   t.style.background = color;
   t.classList.remove('hiding');
   t.style.display = 'block';
-  
   clearTimeout(t._tm);
   t._tm = setTimeout(() => {
     t.classList.add('hiding');
@@ -315,6 +306,33 @@ function parseTime(timeStr) {
   if (!timeStr) return 0;
   const parts = timeStr.split(' ')[0].split(':');
   return parseInt(parts[0]) * 60 + parseInt(parts[1] || 0);
+}
+
+// ============================================================
+// 🧹 AUTO-CLEANUP DATA YATIM (PENGAMAN EKSTRA)
+// ============================================================
+function cleanupOrphanedScanData() {
+  const validUserIds = new Set(dataList.map(u => u.id));
+  let needsSave = false;
+  
+  absensiList.forEach(a => {
+    // Bersihkan dari daftar peserta
+    const origPesertaLen = a.peserta.length;
+    a.peserta = a.peserta.filter(id => validUserIds.has(id));
+    if (a.peserta.length !== origPesertaLen) needsSave = true;
+    
+    // Bersihkan dari riwayat hadir
+    if (a.hadir) {
+      const origHadirLen = a.hadir.length;
+      a.hadir = a.hadir.filter(h => validUserIds.has(h.id));
+      if (a.hadir.length !== origHadirLen) needsSave = true;
+    }
+  });
+  
+  if (needsSave) {
+    saveData();
+    addSyncLog('info', '🧹 Data scan yatim (orphaned) dibersihkan otomatis');
+  }
 }
 
 // ============================================================
@@ -491,9 +509,6 @@ async function processSyncQueue() {
             addSyncLog('warn', `⚠️ Server lebih baru (${serverVersion} > ${latest.version}), skip`);
             return;
           }
-          if (serverVersion === latest.version) {
-            addSyncLog('info', `✓ Version sama (${serverVersion})`);
-          }
         }
         
         transaction.set(docRef, {
@@ -563,6 +578,7 @@ async function saveDataImmediate() {
 function loadData() {
   const hasLocal = loadFromLocalStorage();
   if (hasLocal) {
+    cleanupOrphanedScanData(); // 🆕 Bersihkan data yatim saat load lokal
     renderProgramScanList();
   }
   
@@ -624,6 +640,8 @@ function loadData() {
       localDataVersion = serverVersion;
       lastSavedVersion = serverVersion;
       saveToLocalStorage();
+      
+      cleanupOrphanedScanData(); // 🆕 Bersihkan data yatim saat load dari server
       
       syncEntri();
       renderProgramScanList();
@@ -1014,7 +1032,7 @@ function renderHadirList() {
   cnt.textContent = a.hadir.length;
   list.innerHTML = a.hadir.slice().reverse().map(h => {
     const u = dataList.find(x => x.id === h.id);
-    if (!u) return '';
+    if (!u) return ''; // 🆕 Skip jika user sudah dihapus (pengaman tambahan)
     let badge = '';
     if (h.status === 'Telat') badge = '<span style="color:#ffd89a;font-weight:700;font-size:12px;">⚠ Telat</span>';
     else if (h.status === 'Terlalu Awal') badge = '<span style="color:#9ae8f0;font-weight:700;font-size:12px;">⏳ Awal</span>';
